@@ -1,0 +1,99 @@
+services:
+  postgres:
+    image: postgres
+    container_name: template-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${Db_Database}
+      POSTGRES_USER: ${Db_Username}
+      POSTGRES_PASSWORD: ${Db_Password}
+      PGDATA: /var/lib/postgresql/data/pgdata
+    ports:
+      - "${Db_Port}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./scripts/init-db.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - template-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  mongodb:
+    image: mongo:7-jammy
+    container_name: template-mongodb
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: admin123
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+      - ./scripts/init-mongo.js:/docker-entrypoint-initdb.d/init-mongo.js:ro
+    networks:
+      - template-network
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  redis:
+    image: redis:7-alpine
+    container_name: template-redis
+    ports:
+      - "${Redis__Port}:6379"
+    restart: unless-stopped
+    networks:
+      - template-network
+
+  template-api:
+    build:
+      context: .
+      dockerfile: ./Dockerfile
+    container_name: template-api
+    ports:
+      - "5034:5034"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mongodb:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      Postgresql_Host: ${Postgresql_Host}
+      Postgresql_Port: ${Postgresql_Port}
+      Postgresql_Name: ${Postgresql_Name}
+      Postgresql_Username: ${Postgresql_Username}
+      Postgresql_Password: ${Postgresql_Password}
+      MongoDatabase__ConnectionString: ${MongoDatabase__ConnectionString}
+      MongoDatabase__DatabaseName: ${MongoDatabase__DatabaseName}
+      MongoDatabase__Tables__Settings: ${MongoDatabase__Tables__Settings}
+      Redis__Host: ${Redis__Host}
+      Redis__Port: ${Redis__Port}
+      Redis__Password: ${Redis__Password}
+      Redis__Ssl: ${Redis__Ssl}
+      Redis__AbortConnect: ${Redis__AbortConnect}
+      Redis__ConnectTimeout: ${Redis__ConnectTimeout}
+      Redis__ConnectRetry: ${Redis__ConnectRetry}
+      Redis__InstanceName: ${Redis__InstanceName}
+      Redis__ConnectionString: ${Redis__ConnectionString}
+      Jwt__Secret: ${Jwt__Secret}
+      Jwt__Issuer: ${Jwt__Issuer}
+      Jwt__Audience: ${Jwt__Audience}
+    networks:
+      - template-network
+
+volumes:
+  postgres_data:
+  mongodb_data:
+
+networks:
+  template-network:
+    driver: bridge

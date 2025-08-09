@@ -1,0 +1,15 @@
+bin/
+obj/
+*.sln
+*.user
+
+*.db
+*.log
+*.md
+
+.dockerignore
+README.md
+
+**/*.sln
+**/bin/
+**/obj/

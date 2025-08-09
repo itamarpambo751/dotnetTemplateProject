@@ -1,0 +1,29 @@
+# Build artifacts
+bin/
+obj/
+**/bin/
+**/obj/
+
+# Config and env
+.env
+*.log
+*.suo
+*.user
+*.userosscache
+*.sln
+
+# IDEs
+.vscode/
+.idea/
+.vs/
+
+# App settings
+appsettings.*.json
+
+# Publish
+publish/
+
+# Project folders not to track
+Properties/
+scripts/
+.editorconfig
